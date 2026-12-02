@@ -48,7 +48,7 @@ const Ventas = {
         <div class="form-row">
           <div class="field">
             <label>Cantidad</label>
-            <input name="cantidad" type="text" inputmode="decimal" placeholder="1" value="1">
+            <input name="cantidad" type="text" inputmode="decimal" placeholder="¿Cuántas?" value="">
           </div>
           <div class="field">
             <label>Precio c/u</label>
@@ -142,10 +142,10 @@ const Ventas = {
         return pm === 'BS' ? tot * Tasa.valor() : Tasa.toUsd(tot);
       };
 
-            // Ofertas por cantidad: parte las líneas automáticas en la combinación más barata
+      // Ofertas por cantidad: parte las líneas automáticas en la combinación más barata
       const aplicaOfertas = () => f.tipo.value !== 'negocio';
       const reaplicar = () => lineas.splice(0, lineas.length, ...Ofertas.expandir(lineas, aplicaOfertas(), sugeridoEn));
-      
+
       // Carrito + lo que esté escrito arriba (para que el total se vea al instante)
       const vista = () => {
         const out = lineas.slice();
@@ -153,7 +153,7 @@ const Ventas = {
         const cantidad = Utils.num(f.cantidad.value);
         const precioOrig = Utils.num(f.precio.value);
         if (d && cantidad > 0 && precioOrig > 0) {
-                    out.push({
+          out.push({
             p: d.p, cantidad, precioOrig, moneda: monedaActual,
             auto: Math.abs(precioOrig - sugeridoEn(d.p, monedaActual)) < 0.005
           });
@@ -173,7 +173,7 @@ const Ventas = {
         const contado = f.pago.value === 'contado';
         const monto = v.reduce((a, l) => a + pagoLinea(l, pm), 0);
         prev.innerHTML = `
-          <div><span>Productos</span><b>${v.length}</b></div>
+          <div><span>Unidades a descontar</span><b>${Inventario.q(v.reduce((a, l) => a + l.cantidad, 0))}</b></div>
           ${v.some(l => l.oferta) ? `<div><span>Oferta aplicada</span><b>${v.filter(l => l.oferta).map(l => Utils.esc(l.oferta)).join(' · ')}</b></div>` : ''}
           <div><span>Total en dólares</span><b>${Utils.usd(totalUsd)}</b></div>
           <div><span>Total en bolívares</span><b>${Utils.bs(Tasa.toBs(totalUsd))}</b></div>
@@ -247,7 +247,7 @@ const Ventas = {
         if (!pagoTocado) f.pagoMoneda.value = lineas[0].moneda;
         f.producto.value = '';
         buscar.value = '';
-        f.cantidad.value = '1';
+        f.cantidad.value = '';
         f.precio.value = '';
         pintarCarrito();
         actualizar();
@@ -368,7 +368,8 @@ const Ventas = {
         });
 
         UI.closeModal();
-        UI.toast(lineas.length > 1 ? `Venta registrada (${lineas.length} productos)` : 'Venta registrada');
+        const unid = lineas.reduce((a, l) => a + l.cantidad, 0);
+        UI.toast(`Venta registrada: se descontaron ${Inventario.q(unid)} ${unid === 1 ? 'unidad' : 'unidades'} del inventario`);
       });
     });
   }
@@ -406,6 +407,7 @@ Modules.ventas = {
     const totalHoy = deHoy.reduce((a, v) => a + v.total, 0);
     const gananciaHoy = deHoy.reduce((a, v) => a + (v.total - v.cantidad * v.costoUnit), 0);
     const ventasHoy = this.agrupar(deHoy).length;
+    const unidadesHoy = deHoy.reduce((a, v) => a + v.cantidad, 0);
 
     const pasa = v => {
       if (this.filtro === 'detal') return v.tipo === 'detal';
@@ -434,7 +436,7 @@ Modules.ventas = {
           <div class="stat-icon"><i data-lucide="receipt"></i></div>
           <span class="stat-label">Ventas hoy</span>
           <span class="stat-value">${ventasHoy}</span>
-          <span class="stat-sub">${Utils.formatDate(hoy)}</span>
+          <span class="stat-sub">${Inventario.q(unidadesHoy)} ${unidadesHoy === 1 ? 'unidad vendida' : 'unidades vendidas'}</span>
         </div>
       </div>
 

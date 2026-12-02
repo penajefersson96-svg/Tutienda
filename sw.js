@@ -19,7 +19,7 @@ const PERMITIDOS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const LOCAL = [
   './', 'index.html', 'manifest.json',
   'css/styles.css',
-  'js/utils.js', 'js/storage.js', 'js/cripto.js', 'js/maestra.js', 'js/licencia.js', 'js/boveda.js', 'js/picker.js', 'js/tasa.js',
+  'js/monitor.js', 'js/utils.js', 'js/storage.js', 'js/cripto.js', 'js/maestra.js', 'js/licencia.js', 'js/boveda.js', 'js/picker.js', 'js/tasa.js',
   'js/inventario.js', 'js/ofertas.js', 'js/ventas.js', 'js/fiados.js', 'js/caja.js', 'js/cambios.js',
   'js/dashboard.js', 'js/catalogo.js', 'js/clientes.js', 'js/factura.js',
   'js/mermas.js', 'js/cierre.js', 'js/comprobante.js', 'js/imprimir.js', 'js/devoluciones.js', 'js/ajustes.js', 'js/seguridad.js', 'js/reportes.js', 'js/app.js', 'js/pwa.js',

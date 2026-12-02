@@ -135,7 +135,7 @@ Modules.reportes = {
       </div>
 
       <div class="muted" style="font-size:.85rem;margin:12px 4px 0">
-        ${ventas.length} venta(s) · cada venta promedia ${Utils.usd(ticket)} · ${Utils.fmt(mayorPct, 0)}% fue al mayor
+        ${ventas.length} venta(s) · ${Inventario.q(ventas.reduce((a, v) => a + v.cantidad, 0))} unidades · cada venta promedia ${Utils.usd(ticket)} · ${Utils.fmt(mayorPct, 0)}% fue al mayor
       </div>
 
       <div class="grid grid-split mt">

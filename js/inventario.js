@@ -163,6 +163,7 @@ Modules.inventario = {
     const invertido = data.reduce((a, d) => a + d.s.invertido, 0);
     const ingresos = data.reduce((a, d) => a + d.s.ingresos, 0);
     const ganancia = data.reduce((a, d) => a + d.s.gananciaActual, 0);
+    const unidadesQuedan = data.reduce((a, d) => a + Math.max(d.s.restante, 0), 0);
     const porVender = data.reduce((a, d) => a + Math.max(d.s.restante, 0) * Inventario.precioDetal(d.p), 0);
 
     container.innerHTML = `
@@ -170,7 +171,7 @@ Modules.inventario = {
         ${this.stat('wallet', 'Invertido', Utils.usd(invertido), Utils.bs(Tasa.toBs(invertido)))}
         ${this.stat('banknote', 'Cobrado en ventas', Utils.usd(ingresos), Utils.bs(Tasa.toBs(ingresos)))}
         ${this.stat('trending-up', 'Ganancia de lo vendido', Utils.usd(ganancia), Utils.bs(Tasa.toBs(ganancia)), ganancia >= 0 ? 'positive' : 'negative')}
-        ${this.stat('package', 'Mercancía por vender', Utils.usd(porVender), 'a precio al detal')}
+        ${this.stat('package', 'Mercancía por vender', Utils.usd(porVender), Inventario.q(unidadesQuedan) + ' unidades · al detal')}
       </div>
 
       <div class="toolbar mt">

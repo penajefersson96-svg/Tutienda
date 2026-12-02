@@ -30,7 +30,7 @@ const Mermas = {
         <div class="form-row">
           <div class="field">
             <label>Cantidad perdida</label>
-            <input name="cantidad" type="text" inputmode="decimal" placeholder="1" value="1">
+            <input name="cantidad" type="text" inputmode="decimal" placeholder="¿Cuántas?" value="">
           </div>
           <div class="field">
             <label>Motivo</label>

@@ -57,7 +57,7 @@ const Devoluciones = {
 
         <div class="field">
           <label>¿Cuántas unidades devuelve?</label>
-          <input name="cantidad" type="text" inputmode="decimal" value="1">
+          <input name="cantidad" type="text" inputmode="decimal" placeholder="¿Cuántas?" value="">
         </div>
 
         <div class="field">
@@ -95,7 +95,7 @@ const Devoluciones = {
           ${!v.fiado && ok ? `<div><span>Dinero a devolver</span><b>${Fiados.fmt(c.monto, c.moneda)}</b></div>` : ''}`;
         caja.classList.toggle('hidden', !(c.monto > 0));
       };
-      f.linea.addEventListener('change', () => { f.cantidad.value = '1'; actualizar(); });
+      f.linea.addEventListener('change', () => { f.cantidad.value = ''; actualizar(); });
       f.addEventListener('input', actualizar);
       actualizar();
 

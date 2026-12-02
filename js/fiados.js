@@ -171,7 +171,7 @@ const Fiados = {
         <div class="form-row hidden" id="prod-box">
           <div class="field">
             <label>Cantidad</label>
-            <input name="cantidad" type="text" inputmode="decimal" value="1">
+            <input name="cantidad" type="text" inputmode="decimal" placeholder="¿Cuántas?" value="">
           </div>
           <div class="field">
             <label>Precio</label>
@@ -215,7 +215,7 @@ const Fiados = {
       const auto = () => {
         const d = prod();
         if (!d) return;
-                const cant = Utils.num(f.cantidad.value);
+        const cant = Utils.num(f.cantidad.value);
         const usd = f.tipo.value === 'negocio' ? Inventario.precioMayor(d.p) * cant : Ofertas.totalUsd(d.p, cant);
         f.monto.value = f.moneda.value === 'BS' ? redondea(Tasa.toBs(usd), 2) : redondea(usd, 2);
       };

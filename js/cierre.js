@@ -48,9 +48,9 @@ const Cierre = {
       entro: ent(m => m.tipo === 'ingreso'),
       ventasCaja: ent(m => m.tipo === 'ingreso' && m.categoria === 'Ventas'),
       cobros: ent(m => m.categoria === 'Cobros de fiados'),
-               otrosIng: ent(m => m.tipo === 'ingreso' && m.categoria !== 'Ventas' && m.categoria !== 'Cobros de fiados' && m.categoria !== 'Cambio de divisas'),
-           cambioIn: ent(m => m.tipo === 'ingreso' && m.categoria === 'Cambio de divisas'),
-           cambioOut: sal(m => m.tipo === 'gasto' && m.categoria === 'Cambio de divisas'),
+      otrosIng: ent(m => m.tipo === 'ingreso' && m.categoria !== 'Ventas' && m.categoria !== 'Cobros de fiados' && m.categoria !== 'Cambio de divisas'),
+      cambioIn: ent(m => m.tipo === 'ingreso' && m.categoria === 'Cambio de divisas'),
+      cambioOut: sal(m => m.tipo === 'gasto' && m.categoria === 'Cambio de divisas'),
 
       salio: sal(m => m.tipo === 'gasto'),
       gastosCaja: sal(m => m.tipo === 'gasto' && !m.auto && m.categoria !== 'Ajuste de caja' && m.categoria !== 'Cambio de divisas'),
@@ -80,6 +80,7 @@ const Cierre = {
 
         <div class="preview">
           <div><span>Vendido</span><b>${Utils.usd(r.totalUsd)} · ${Utils.bs(Tasa.toBs(r.totalUsd))}</b></div>
+          <div><span>Unidades vendidas</span><b>${Inventario.q(r.ventas.reduce((a, v) => a + v.cantidad, 0))}</b></div>
           <div><span>Ventas</span><b>${r.ventas.length}${r.fiadoUsd > 0 ? ' (fiado ' + Utils.usd(r.fiadoUsd) + ')' : ''}</b></div>
           <div><span>Al mayor</span><b>${Utils.usd(r.mayorUsd)}</b></div>
         </div>
