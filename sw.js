@@ -10,7 +10,7 @@
    LOCAL y cambia VERSION.
    ========================================================= */
 
-const VERSION = 'v19';
+const VERSION = 'v20';
 const CACHE = 'Tienda-' + VERSION;
 
 // Únicos sitios externos que la app puede guardar en memoria
