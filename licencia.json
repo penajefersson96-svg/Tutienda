@@ -1,4 +1,8 @@
 {
   "v": 1,
-  "clientes": {}
+  "clientes": {
+    "WKJW-B5JX": {
+      "hasta": "2028-01-01"
+    }
+  }
 }
