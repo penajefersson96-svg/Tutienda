@@ -471,9 +471,14 @@ var Monitor = (function () {
   /* ---------- Arranque ---------- */
   try {
     if (window.caches) caches.keys().then(function (k) {
-      var vs = k.filter(function (n) { return /^Tienda-v\d+$/.test(n); });
-      vs.sort(function (a, b) { return Number(a.split('-v')[1]) - Number(b.split('-v')[1]); });
-      VERSION = vs[vs.length - 1] || '';
+      var vs = k.filter(function (n) { return /^Tienda-v\d+(\.\d+)*$/.test(n); });
+      var nums = function (n) { return n.split('-v')[1].split('.').map(Number); };
+      vs.sort(function (a, b) {
+        var x = nums(a), y = nums(b);
+        for (var i = 0; i < 4; i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
+        return 0;
+      });
+      VERSION = vs.length ? vs[vs.length - 1].split('-v')[1] : '';
       // Al actualizar la app a una versión nueva, el registro viejo se limpia solo:
       // si el error sigue pasando, vuelve a aparecer.
       var antes = localStorage.getItem('mon_version');

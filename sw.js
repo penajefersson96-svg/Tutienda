@@ -10,8 +10,9 @@
    LOCAL y cambia VERSION.
    ========================================================= */
 
-const VERSION = 'v20';
-const CACHE = 'Tienda-' + VERSION;
+// Versión de la app: cámbiala cada vez que cambies archivos (1.1.0 → 1.1.1, 1.2.0, 2.0.0...). Nunca repitas una anterior.
+const VERSION = '1.1.0';
+const CACHE = 'Tienda-v' + VERSION;
 
 // Únicos sitios externos que la app puede guardar en memoria
 const PERMITIDOS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
