@@ -19,13 +19,20 @@ const Licencia = {
   URL: 'licencia.json',   // mismo sitio de la app (GitHub Pages): no necesita permisos extra
   GRACIA_DIAS: 7,
   AVISO_DIAS: 7,          // desde cuántos días antes de vencer avisa que hay que renovar
-  CONTACTO: '',          // ej: 'WhatsApp 0414-0000000'
+  CONTACTO: '0424-2300131',        // lo que ve el cliente en pantalla
+  WHATSAPP: '584242300131',        // número con código de país, sin + ni espacios
   CADA_MIN: 30,
 
   estado: 'ok',          // ok | bloqueado | vencido | no_registrado | sin_conexion
   rec: null,
 
   activa() { return !!this.URL; },
+
+  // Enlace de WhatsApp con el código del negocio ya escrito en el mensaje
+  wa(motivo) {
+    const t = `Hola, mi código de negocio es ${this.id()}. ${motivo}`;
+    return 'https://wa.me/' + this.WHATSAPP + '?text=' + encodeURIComponent(t);
+  },
 
   id() {
     try {
@@ -113,12 +120,19 @@ const Licencia = {
     el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:9000;background:#fef3c7;color:#78350f;border:1.5px solid #f59e0b;border-radius:14px;padding:10px 12px;font-size:.9rem;line-height:1.35;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.15)';
     const t = document.createElement('div');
     t.style.flex = '1';
-    t.textContent = `Tu servicio ${cuando}. Para renovarlo, envía tu código ${this.id()}` + (this.CONTACTO ? ` a ${this.CONTACTO}.` : ' a quien te dio la app.');
+    t.textContent = `Tu servicio ${cuando}. Para renovarlo, envía tu código ${this.id()}` + (this.CONTACTO ? ` al ${this.CONTACTO}.` : ' a quien te dio la app.');
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = 'Cerrar';
     b.style.cssText = 'border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:600;background:#f59e0b;color:#fff;cursor:pointer';
     b.onclick = () => { el.remove(); try { sessionStorage.setItem('lic_aviso', '1'); } catch (e) { /* nada */ } };
-    el.appendChild(t); el.appendChild(b);
+    el.appendChild(t);
+    if (this.WHATSAPP) {
+      const w = document.createElement('a');
+      w.href = this.wa('Quiero renovar mi servicio.'); w.target = '_blank'; w.rel = 'noopener'; w.textContent = 'Renovar por WhatsApp';
+      w.style.cssText = 'border-radius:10px;padding:8px 12px;font-weight:600;background:#16a34a;color:#fff;text-decoration:none;text-align:center';
+      el.appendChild(w);
+    }
+    el.appendChild(b);
     document.body.appendChild(el);
   },
 
@@ -145,6 +159,7 @@ const Licencia = {
         <p style="margin:0 0 16px;color:#5b7a90;line-height:1.4">${esc(x.texto)}</p>
         <p style="margin:0 0 4px;font-size:.85rem;color:#5b7a90">Código de tu negocio</p>
         <div style="font-size:1.5rem;font-weight:700;letter-spacing:2px;background:#fff;border-radius:12px;padding:10px;margin-bottom:12px">${esc(this.id())}</div>
+        ${this.WHATSAPP ? `<a href="${esc(this.wa(estado === 'no_registrado' ? 'Quiero activar mi servicio.' : 'Quiero renovar mi servicio.'))}" target="_blank" rel="noopener" style="display:block;box-sizing:border-box;margin:0 0 10px;border-radius:12px;padding:12px 18px;font-weight:600;background:#16a34a;color:#fff;text-decoration:none">Enviar mi código por WhatsApp</a>` : ''}
         ${this.CONTACTO ? `<p style="margin:0 0 14px;font-size:.92rem">Contacto: <b>${esc(this.CONTACTO)}</b></p>` : ''}
         <button type="button" id="lic-reint" style="border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:600;background:#0ea5e9;color:#fff;width:100%;cursor:pointer">Ya pagué: volver a comprobar</button>
         <p id="lic-msg" style="min-height:20px;margin:8px 0 0;font-size:.88rem;color:#dc2626;font-weight:600"></p>
@@ -172,7 +187,8 @@ const Licencia = {
   resumen() {
     const ok = this.estado === 'ok';
     const hasta = ok && this.rec && this.rec.hasta ? ' · activo hasta ' + this.rec.hasta : '';
-    return `Código de tu negocio: <b>${this.id()}</b>${hasta}`;
+    const wa = this.WHATSAPP ? ` · <a href="${this.wa('Quiero renovar o consultar mi servicio.')}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : '';
+    return `Código de tu negocio: <b>${this.id()}</b>${hasta}${wa}`;
   }
 };
 
