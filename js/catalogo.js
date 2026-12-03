@@ -192,7 +192,7 @@ Modules.catalogo = {
         ctx.textAlign = 'left';
         ctx.fillStyle = '#0c2a3f';
         ctx.font = `700 21px ${F}`;
-                ctx.fillText(this.ajustar(ctx, item.nombre, anchoNombre), PAD + 18, item.ofertas ? y + 28 : y + 36);
+        ctx.fillText(this.ajustar(ctx, item.nombre, anchoNombre), PAD + 18, item.ofertas ? y + 28 : y + 36);
         if (item.ofertas) {
           ctx.fillStyle = '#0d9488';
           ctx.font = `700 13px ${F}`;
