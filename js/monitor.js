@@ -29,6 +29,9 @@ var Monitor = (function () {
     CAMPO: 'entry.1489366415',
     MAX_DIA: 20            // tope de envíos por teléfono al día
   };
+  // Mientras pruebas, la persona ve un aviso corto con el código del error.
+  // Cuando quieras que NO vean nada, cambia esto a false (el envío a tu hoja sigue igual).
+  var AVISAR_USUARIO = true;
   var MOSTRAR_BANDA = true;  // aviso "tarda en abrir" (solo si la app no llega a cargar)
 
   var CLAVE = 'mon_errores';        // fuera del prefijo de datos: no entra a los respaldos
@@ -61,8 +64,28 @@ var Monitor = (function () {
       if (hallado) { hallado.n = (hallado.n || 1) + 1; hallado.ult = ahora; }
       else l.push({ tipo: tipo, msg: msg, donde: dnd, extra: corto(extra || ''), n: 1, t: ahora, ult: ahora });
       guardar(l);
-      if (tipo === 'error') programarEnvio();
+      if (tipo === 'error') { programarEnvio(); avisarUsuario(codigoError(msg, dnd)); }
     } catch (e) { /* el monitor nunca debe dar error */ }
+  }
+
+  // Código corto del error (el mismo error siempre da el mismo código), ej.: E-4F2A
+  function codigoError(msg, donde) {
+    var t = msg + '|' + donde, h = 5381, i;
+    for (i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0;
+    return 'E-' + ('0000' + (h & 0xffff).toString(16).toUpperCase()).slice(-4);
+  }
+
+  // Aviso corto para quien usa la app (se apaga con AVISAR_USUARIO = false)
+  var yaAvisados = {}, nAvisos = 0;
+  function avisarUsuario(cod) {
+    if (!AVISAR_USUARIO || yaAvisados[cod] || nAvisos >= 3) return;
+    yaAvisados[cod] = 1; nAvisos++;
+    setTimeout(function () {
+      try {
+        if (typeof UI === 'undefined' || !UI.toast) return;
+        UI.toast('Se registró un error (' + cod + ').' + (envioActivo() ? ' El soporte ya fue avisado.' : ''), 'error');
+      } catch (e) { /* nada */ }
+    }, 600);
   }
 
   /* ---------- Captura automática ---------- */
@@ -423,9 +446,9 @@ var Monitor = (function () {
     var siguiente = function (i) {
       if (i >= lista.length || cupo.n >= ENVIO.MAX_DIA) { enviando = false; return; }
       var x = lista[i];
-      var texto = '[' + codigoNegocio() + '] ' + x.tipo + ': ' + x.msg +
+      var texto = '[' + codigoNegocio() + '] ' + codigoError(x.msg, x.donde) + ' ' + x.tipo + ': ' + x.msg +
         ' | ' + (x.donde || '-') + ' | veces: ' + x.n + ' | app: ' + (VERSION || 'sin-version') +
-        ' | ' + corto(navigator.userAgent).slice(0, 110) + ' | ' + x.t;
+        ' | ' + corto(navigator.userAgent).slice(0, 110) + ' | ' + x.ult;
       var cuerpo = new URLSearchParams(); cuerpo.append(ENVIO.CAMPO, texto.slice(0, 900));
       fetch(ENVIO.FORM, { method: 'POST', mode: 'no-cors', body: cuerpo, cache: 'no-store' }).then(function () {
         var actual = leer(), k;

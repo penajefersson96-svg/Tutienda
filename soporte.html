@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://docs.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>Panel de soporte</title>
@@ -23,6 +23,13 @@
     .err { color: #dc2626; font-weight: 600; }
     .big { font-size: 1.4rem; letter-spacing: 2px; font-weight: 700; text-align: center; padding: 8px; background: #f5fbff; border-radius: 12px; }
     .hidden { display: none; }
+    .eg { border-top: 1px solid #e0f2fe; padding: 10px 0; font-size: .88rem; }
+    .eg b.cod { background: #fee2e2; color: #b91c1c; border-radius: 8px; padding: 2px 8px; }
+    .eg.arr b.cod { background: #dcfce7; color: #15803d; }
+    .eg small { color: #5b7a90; display: block; margin-top: 2px; }
+    .eg .nuevo { color: #dc2626; font-weight: 700; }
+    .cli { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e0f2fe; font-size: .88rem; }
+    .cli small { color: #5b7a90; display: block; }
     .warn { background: #fff7ed; border-radius: 12px; padding: 10px; font-size: .88rem; }
   </style>
 </head>
@@ -79,6 +86,44 @@
       <button id="b-cres">Copiar respuesta</button>
       <button class="soft" id="b-sres">Compartir</button>
     </div>
+  </div>
+
+  <div class="card" id="c-lic">
+    <h2>3. Licencias (bloqueo por pago)</h2>
+    <p class="muted">Cada cliente ve su código en Ajustes (o en la pantalla de bloqueo). Agrégalo aquí, marca hasta cuándo pagó y copia el archivo a GitHub.</p>
+    <input type="text" id="l-id" placeholder="Código del cliente (ej: K7QM-2WXA)" autocapitalize="characters">
+    <input type="text" id="l-nom" placeholder="Nombre del cliente (solo se guarda en este teléfono)">
+    <input type="number" id="l-dias" value="30" min="1" placeholder="Días pagados">
+    <button id="l-add">Agregar / renovar</button>
+    <p id="m-lic"></p>
+    <div id="l-lista"></div>
+    <p><b>Archivo licencia.json</b> (pégalo completo en GitHub, reemplazando el anterior):</p>
+    <textarea id="l-json" readonly rows="8"></textarea>
+    <button class="soft" id="l-copiar">Copiar archivo</button>
+  </div>
+
+  <div class="card" id="c-err">
+    <h2>4. Errores de las apps <span id="e-nuevos" class="err"></span></h2>
+    <p id="e-estado" class="muted"></p>
+    <div id="e-config" class="hidden">
+      <p class="muted">Una sola vez: abre tu <b>hoja de respuestas</b> en Google → <b>Archivo</b> → <b>Compartir</b> → <b>Publicar en la web</b> → elige tu hoja y el formato <b>Valores separados por comas (.csv)</b> → <b>Publicar</b>. Copia el enlace y pégalo aquí.</p>
+      <input type="text" id="e-url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv">
+      <button id="e-guardar">Guardar enlace</button>
+    </div>
+    <div id="e-panel" class="hidden">
+      <button id="e-act">Actualizar ahora</button>
+      <button class="soft" id="e-vistos">Marcar todo como visto</button>
+      <button class="soft" id="e-avisar">Avisarme en este teléfono</button>
+      <button class="soft" id="e-cfg">Cambiar enlace</button>
+      <select id="e-ver" style="width:100%;padding:10px;border:1.5px solid #d6ecfa;border-radius:12px;margin:6px 0">
+        <option value="pend">Pendientes</option>
+        <option value="todos">Todos</option>
+        <option value="arreglados">Arreglados</option>
+      </select>
+      <input type="text" id="e-filtro" placeholder="Filtrar por código de negocio o de error (ej: K7QM-2WXA o E-9FD5)">
+      <div id="e-lista"></div>
+    </div>
+    <p id="m-err"></p>
   </div>
 </main>
 <script src="js/maestra.js"></script>
