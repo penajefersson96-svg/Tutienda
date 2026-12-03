@@ -170,6 +170,7 @@ const Maestra = {
           <button type="button" class="btn btn-soft btn-sm" data-m="copiar">Copiar</button>
           <button type="button" class="btn btn-soft btn-sm" data-m="compartir">Compartir</button>
         </div>
+        ${typeof Licencia !== 'undefined' && Licencia.WHATSAPP ? `<a data-m="wa" target="_blank" rel="noopener" href="https://wa.me/${Licencia.WHATSAPP}?text=${encodeURIComponent(mensaje)}" style="display:block;box-sizing:border-box;margin-top:10px;border-radius:12px;padding:12px 18px;font-weight:600;background:#16a34a;color:#fff;text-decoration:none;text-align:center">Enviar a mi soporte por WhatsApp</a>` : ''}
         <textarea name="resp" rows="3" placeholder="Pega aquí el código de respuesta" style="width:100%;padding:10px;margin-top:12px;border:1.5px solid #d6ecfa;border-radius:12px;font:inherit;font-size:.72rem;word-break:break-all"></textarea>
         <div class="lock-msg" id="lock-msg"></div>
         <button type="submit" class="btn btn-primary btn-block">Continuar</button>
