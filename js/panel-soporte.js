@@ -167,48 +167,188 @@
   const sumar = (iso, dias) => new Date(Date.parse(iso) + dias * 86400000).toISOString().slice(0, 10);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  const sumarHoy = d => sumar(hoyIso(), d);
+  const hastaEl = $('l-hasta');
+  hastaEl.min = hoyIso();
+  hastaEl.value = sumarHoy(30);
+
   function pintarLic() {
     const l = leerLic(), hoy = hoyIso();
     $('l-lista').innerHTML = l.length ? l.map((c, i) => {
       const vence = c.hasta < hoy;
       const est = c.bloqueado ? 'BLOQUEADO' : vence ? 'vencido' : 'activo';
       return `<div class="cli"><div><b>${esc(c.nombre || c.id)}</b> · ${esc(c.id)}<small>${est} · hasta ${esc(c.hasta)}</small></div>
-        <div><button class="soft" data-i="${i}" data-a="mas">+30 días</button><button class="soft" data-i="${i}" data-a="blq">${c.bloqueado ? 'Desbloquear' : 'Bloquear'}</button><button class="soft" data-i="${i}" data-a="del">Quitar</button></div></div>`;
+        <div><button class="soft" data-i="${i}" data-a="ed">Cambiar fecha</button><button class="soft" data-i="${i}" data-a="mas">+30 días</button><button class="soft" data-i="${i}" data-a="blq">${c.bloqueado ? 'Desbloquear' : 'Bloquear'}</button><button class="soft" data-i="${i}" data-a="del">Quitar</button></div></div>`;
     }).join('') : '<p class="muted">Todavía no hay clientes.</p>';
-    const clientes = {};
-    l.forEach(c => { clientes[c.id] = { hasta: c.hasta, ...(c.bloqueado ? { bloqueado: true } : {}) }; });
-    $('l-json').value = JSON.stringify({ v: 1, clientes }, null, 2);
+    $('l-json').value = jsonLic(l);
   }
 
-  $('l-add').onclick = () => {
-    const id = $('l-id').value.trim().toUpperCase();
-    const dias = parseInt($('l-dias').value, 10);
-    if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id)) return msg('m-lic', 'El código tiene el formato XXXX-XXXX');
-    if (!(dias > 0 && dias < 3700)) return msg('m-lic', 'Escribe los días pagados');
-    const l = leerLic(), hoy = hoyIso();
-    let c = l.find(x => x.id === id);
-    if (!c) { c = { id, nombre: '', hasta: hoy, bloqueado: false }; l.push(c); }
-    if ($('l-nom').value.trim()) c.nombre = $('l-nom').value.trim();
-    c.hasta = sumar(c.hasta > hoy ? c.hasta : hoy, dias);
-    c.bloqueado = false;
-    guardarLic(l); pintarLic();
-    msg('m-lic', `Listo: ${id} activo hasta ${c.hasta}. Copia el archivo a GitHub.`, true);
-    $('l-id').value = $('l-nom').value = '';
+  function jsonLic(l) {
+    const clientes = {};
+    l.forEach(c => { clientes[c.id] = { hasta: c.hasta, ...(c.bloqueado ? { bloqueado: true } : {}) }; });
+    return JSON.stringify({ v: 1, clientes }, null, 2);
+  }
+
+  /* ---------- Conexión con GitHub (publicar licencia.json solo) ---------- */
+  const GH = 'soporte_gh';                 // { owner, repo, blob }  (el token va cifrado dentro de blob)
+  let ghTok = null;                        // token abierto, solo en memoria
+  const ghCfg = () => { try { return JSON.parse(localStorage.getItem(GH)); } catch (e) { return null; } };
+
+  async function abrirDatos(blob, frase) {
+    const b = Maestra._deB64u(String(blob).replace(/\s+/g, '').replace(/^TMK1-/, ''));
+    const plano = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(16, 28), additionalData: new TextEncoder().encode('tienda-mk1') },
+      await kek(frase, b.slice(0, 16)), b.slice(28));
+    return JSON.parse(new TextDecoder().decode(plano));
+  }
+
+  const aB64 = txt => { let bin = ''; new TextEncoder().encode(txt).forEach(x => { bin += String.fromCharCode(x); }); return btoa(bin); };
+  const deB64 = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s+/g, '')), c => c.charCodeAt(0)));
+
+  function errGh(st) {
+    if (st === 401) return 'GitHub no aceptó el token (venció o está mal copiado). Crea otro y cámbialo.';
+    if (st === 403) return 'El token no tiene permiso. Debe tener "Contents: Read and write" en ese repositorio.';
+    if (st === 404) return 'No encuentro el repositorio, o el token no tiene acceso a él. Revisa el enlace y los permisos.';
+    if (st === 409 || st === 422) return 'GitHub detectó un cambio al mismo tiempo. Intenta de nuevo.';
+    return 'GitHub respondió con error ' + st + '.';
+  }
+
+  async function ghToken() {
+    if (ghTok) return ghTok;
+    const c = ghCfg();
+    if (!c) return null;
+    const frase = $('g-fr').value;
+    if (!frase) throw new Error('Escribe tu frase secreta en el cuadro de GitHub para poder publicar.');
+    try { ghTok = (await abrirDatos(c.blob, frase)).token; }
+    catch (e) { throw new Error('La frase secreta no es correcta.'); }
+    return ghTok;
+  }
+
+  const ghApi = c => `https://api.github.com/repos/${c.owner}/${c.repo}/contents/licencia.json`;
+  const ghHead = t => ({ Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json' });
+
+  async function ghLeer(c, t) {
+    const r = await fetch(ghApi(c), { headers: ghHead(t), cache: 'no-store' });
+    if (r.status === 404) return { sha: null, clientes: null, existe: false };
+    if (!r.ok) throw new Error(errGh(r.status));
+    const j = await r.json();
+    let clientes = null;
+    try { clientes = JSON.parse(deB64(j.content)).clientes || {}; } catch (e) { clientes = {}; }
+    return { sha: j.sha, clientes, existe: true };
+  }
+
+  function mezclar(l, clientes) {
+    let n = 0;
+    Object.keys(clientes || {}).forEach(id => {
+      if (l.find(x => x.id === id)) return;
+      l.push({ id, nombre: '', hasta: clientes[id].hasta || hoyIso(), bloqueado: !!clientes[id].bloqueado }); n++;
+    });
+    return n;
+  }
+
+  // Publica licencia.json en GitHub. Devuelve true si se publicó, false si no hay conexión configurada.
+  async function publicar() {
+    const c = ghCfg();
+    if (!c) return false;
+    const t = await ghToken();
+    let l = leerLic();
+    const r = await ghLeer(c, t);
+    // Si este teléfono no tiene lista (datos borrados), no pisar la de GitHub: primero se carga
+    if (!l.length && r.clientes && Object.keys(r.clientes).length) { mezclar(l, r.clientes); guardarLic(l); pintarLic(); }
+    const body = { message: 'Licencias actualizadas', content: aB64(jsonLic(l)), ...(r.sha ? { sha: r.sha } : {}) };
+    const p = await fetch(ghApi(c), { method: 'PUT', headers: { ...ghHead(t), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!p.ok) throw new Error(errGh(p.status));
+    return true;
+  }
+
+  async function publicarYAvisar(txtOk) {
+    if (!ghCfg()) return msg('m-lic', txtOk + ' Conecta GitHub arriba para que se publique solo, o copia el archivo.', true);
+    msg('m-lic', 'Publicando en GitHub…', true);
+    try {
+      await publicar();
+      msg('m-lic', txtOk + ' Publicado en GitHub: la app de los clientes lo ve en 1 o 2 minutos.', true);
+    } catch (e) {
+      msg('m-lic', (e.message || 'No se pudo publicar') + ' El cambio quedó guardado aquí; vuelve a intentarlo con cualquier botón.');
+    }
+  }
+
+  function pintarGh() {
+    const c = ghCfg();
+    $('g-estado').textContent = c ? `Conectado a ${c.owner}/${c.repo}. Escribe tu frase secreta una vez cada vez que abras el panel.` : 'Todavía no está conectado. Con esto, cada licencia se publica sola.';
+    $('g-conf').classList.toggle('hidden', !!c);
+    $('g-cfg').classList.toggle('hidden', !c);
+    $('g-traer').classList.toggle('hidden', !c);
+  }
+
+  $('g-cfg').onclick = () => { $('g-conf').classList.remove('hidden'); const c = ghCfg(); if (c) $('g-repo').value = `https://github.com/${c.owner}/${c.repo}`; };
+
+  $('g-guardar').onclick = async () => {
+    const m = /github\.com\/([^\/\s]+)\/([^\/\s?#]+)/.exec($('g-repo').value.trim());
+    const tok = $('g-tok').value.trim(), frase = $('g-fr').value;
+    if (!m) return msg('m-gh', 'Pega el enlace del repositorio: https://github.com/usuario/repositorio');
+    if (!/^(github_pat_|ghp_)/.test(tok)) return msg('m-gh', 'El token debe empezar con github_pat_');
+    if (frase.length < 6) return msg('m-gh', 'Escribe una frase secreta de al menos 6 caracteres (con ella se cifra el token aquí).');
+    const c = { owner: m[1], repo: m[2].replace(/\.git$/, '') };
+    msg('m-gh', 'Probando…', true);
+    try {
+      const r = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}`, { headers: ghHead(tok), cache: 'no-store' });
+      if (!r.ok) throw new Error(errGh(r.status));
+      c.blob = await sellarPriv({ token: tok }, frase);
+      localStorage.setItem(GH, JSON.stringify(c));
+      ghTok = tok;
+      $('g-tok').value = '';
+      pintarGh();
+      await publicar();
+      $('g-conf').classList.add('hidden');
+      msg('m-gh', 'Conectado. Ya está publicado licencia.json en tu repositorio.', true);
+    } catch (e) { msg('m-gh', e.message || 'No se pudo conectar.'); }
   };
 
-  $('l-lista').onclick = e => {
+  $('g-traer').onclick = async () => {
+    try {
+      const c = ghCfg(), t = await ghToken();
+      const r = await ghLeer(c, t);
+      const l = leerLic(), n = mezclar(l, r.clientes);
+      guardarLic(l); pintarLic();
+      msg('m-gh', n ? `Se cargaron ${n} cliente(s) desde GitHub.` : 'No había clientes nuevos que cargar.', true);
+    } catch (e) { msg('m-gh', e.message || 'No se pudo leer GitHub.'); }
+  };
+
+  $('l-add').onclick = async () => {
+    const id = $('l-id').value.trim().toUpperCase();
+    const hasta = $('l-hasta').value;
+    if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id)) return msg('m-lic', 'El código tiene el formato XXXX-XXXX');
+    if (!/^\d{4}-\d\d-\d\d$/.test(hasta) || hasta < hoyIso()) return msg('m-lic', 'Elige en el calendario una fecha de hoy en adelante');
+    const l = leerLic();
+    let c = l.find(x => x.id === id);
+    if (!c) { c = { id, nombre: '', hasta, bloqueado: false }; l.push(c); }
+    if ($('l-nom').value.trim()) c.nombre = $('l-nom').value.trim();
+    c.hasta = hasta;
+    c.bloqueado = false;
+    guardarLic(l); pintarLic();
+    $('l-id').value = $('l-nom').value = '';
+    hastaEl.value = sumarHoy(30);
+    await publicarYAvisar(`Listo: ${id} activo hasta ${hasta}.`);
+  };
+
+  $('l-lista').onclick = async e => {
     const b = e.target.closest('button[data-i]');
     if (!b) return;
     const l = leerLic(), c = l[+b.dataset.i];
     if (!c) return;
+    if (b.dataset.a === 'ed') {
+      $('l-id').value = c.id; $('l-nom').value = c.nombre || ''; hastaEl.value = c.hasta < hoyIso() ? sumarHoy(30) : c.hasta;
+      $('l-id').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return msg('m-lic', 'Elige la nueva fecha en el calendario y pulsa "Agregar / renovar y publicar".', true);
+    }
     if (b.dataset.a === 'mas') c.hasta = sumar(c.hasta > hoyIso() ? c.hasta : hoyIso(), 30);
     if (b.dataset.a === 'blq') c.bloqueado = !c.bloqueado;
     if (b.dataset.a === 'del') l.splice(+b.dataset.i, 1);
     guardarLic(l); pintarLic();
-    msg('m-lic', 'Actualizado. Copia el archivo a GitHub para que se aplique.', true);
+    await publicarYAvisar('Actualizado.');
   };
   $('l-copiar').onclick = () => copiar($('l-json').value, 'm-lic');
   pintarLic();
+  pintarGh();
 
   /* ---------- Errores de las apps (lee tu hoja de Google) ---------- */
   const K_URL = 'soporte_err_url', K_VISTO = 'soporte_err_visto', K_ARR = 'soporte_err_arr';

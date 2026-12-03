@@ -39,7 +39,7 @@ const Ajustes = {
           <label>Mensaje al final de la factura</label>
           <input name="pie" type="text" placeholder="¡Gracias por su compra!" value="${v('pie')}">
         </div>
-        ${typeof Licencia !== 'undefined' && Licencia.activa() ? `<p class="hint">${Licencia.resumen()}</p>` : ''}
+        ${typeof Licencia !== 'undefined' ? `<p class="hint">${Licencia.resumen()}</p>` : ''}
         <button type="button" class="btn btn-soft btn-block" data-seg><i data-lucide="lock"></i> Seguridad (PIN y empleados)</button>
         <button type="button" class="btn btn-soft btn-block" data-diag><i data-lucide="activity"></i> Diagnóstico y errores${typeof Monitor !== 'undefined' ? Monitor.resumen() : ''}</button>
         <button type="button" class="btn btn-soft btn-block" data-bov><i data-lucide="shield-check"></i> Cifrar los datos</button>

@@ -10,7 +10,7 @@
    LOCAL y cambia VERSION.
    ========================================================= */
 
-const VERSION = 'v18';
+const VERSION = 'v19';
 const CACHE = 'Tienda-' + VERSION;
 
 // Únicos sitios externos que la app puede guardar en memoria
@@ -69,6 +69,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   
   if (url.hostname.includes('dolarapi')) return; // la tasa siempre en vivo
+  if (url.origin === location.origin && url.pathname.endsWith('/licencia.json')) return; // la licencia siempre en vivo
   if (url.origin === location.origin) e.respondWith(propio(e, req));
   else if (PERMITIDOS.includes(url.hostname)) e.respondWith(externo(e, req));
   // cualquier otro sitio externo: no se toca ni se guarda

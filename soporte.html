@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://docs.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://docs.google.com https://*.googleusercontent.com https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>Panel de soporte</title>
@@ -90,16 +90,33 @@
 
   <div class="card" id="c-lic">
     <h2>3. Licencias (bloqueo por pago)</h2>
-    <p class="muted">Cada cliente ve su código en Ajustes (o en la pantalla de bloqueo). Agrégalo aquí, marca hasta cuándo pagó y copia el archivo a GitHub.</p>
+    <p class="muted">Cada cliente ve su código en Ajustes (o en la pantalla de bloqueo). Escríbelo aquí, elige en el calendario hasta cuándo pagó y se publica solo en GitHub.</p>
+
+    <p><b>Conexión con GitHub</b></p>
+    <p id="g-estado" class="muted"></p>
+    <div id="g-conf" class="hidden">
+      <input type="text" id="g-repo" placeholder="Enlace del repositorio (https://github.com/usuario/repositorio)">
+      <input type="password" id="g-tok" placeholder="Token de GitHub (empieza con github_pat_)" autocomplete="off">
+      <button id="g-guardar">Guardar y probar</button>
+    </div>
+    <input type="password" id="g-fr" placeholder="Tu frase secreta (protege el token en este teléfono)" autocomplete="off">
+    <button class="soft hidden" id="g-cfg">Cambiar repositorio o token</button>
+    <button class="soft hidden" id="g-traer">Cargar la lista desde GitHub</button>
+    <p id="m-gh"></p>
+
+    <p><b>Agregar o renovar un cliente</b></p>
     <input type="text" id="l-id" placeholder="Código del cliente (ej: K7QM-2WXA)" autocapitalize="characters">
     <input type="text" id="l-nom" placeholder="Nombre del cliente (solo se guarda en este teléfono)">
-    <input type="number" id="l-dias" value="30" min="1" placeholder="Días pagados">
-    <button id="l-add">Agregar / renovar</button>
+    <label class="muted" for="l-hasta">Pagó hasta (elige en el calendario):</label>
+    <input type="date" id="l-hasta">
+    <button id="l-add">Agregar / renovar y publicar</button>
     <p id="m-lic"></p>
     <div id="l-lista"></div>
-    <p><b>Archivo licencia.json</b> (pégalo completo en GitHub, reemplazando el anterior):</p>
-    <textarea id="l-json" readonly rows="8"></textarea>
-    <button class="soft" id="l-copiar">Copiar archivo</button>
+    <details>
+      <summary class="muted">Ver archivo licencia.json (por si lo quieres copiar a mano)</summary>
+      <textarea id="l-json" readonly rows="8"></textarea>
+      <button class="soft" id="l-copiar">Copiar archivo</button>
+    </details>
   </div>
 
   <div class="card" id="c-err">
